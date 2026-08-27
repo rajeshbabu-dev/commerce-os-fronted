@@ -1,10 +1,9 @@
 /* =============================================================================
    CommerceOS — Inventory List Page
    =============================================================================
-   Per TICKET-25: Table showing product, quantity on hand, reorder point,
-   and status badge. Uses TanStack Query for live data fetching.
-   Per FRONTEND-SPEC.md §1: JetBrains Mono for numeric columns,
-   status badges with green/amber/red colors.
+   Inspired by Reference 2 (Dribbble 22278875).
+   Table showing product, quantity on hand, reorder point, and status badge.
+   Uses TanStack Query for live data fetching.
    Includes "Add Inventory" modal to create products & stock items with live refresh.
    ============================================================================= */
 
@@ -22,7 +21,9 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import Dialog from '../components/ui/Dialog';
-import { Search, Plus, Package } from 'lucide-react';
+import StatCard from '../components/common/StatCard';
+import StatusBadge from '../components/common/StatusBadge';
+import { Search, Plus, Package, Boxes, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 
 function getItemStatus(item: StockItemResponse): 'HEALTHY' | 'LOW_STOCK' | 'OUT_OF_STOCK' {
   if (item.status) return item.status;
@@ -31,37 +32,38 @@ function getItemStatus(item: StockItemResponse): 'HEALTHY' | 'LOW_STOCK' | 'OUT_
   return 'HEALTHY';
 }
 
-function StatusBadge({ status }: { status: string }) {
-  const config: Record<string, { className: string; label: string }> = {
-    HEALTHY: { className: 'badge-success', label: 'Healthy' },
-    LOW_STOCK: { className: 'badge-warning', label: 'Low Stock' },
-    OUT_OF_STOCK: { className: 'badge-danger', label: 'Out of Stock' },
-  };
-  const badge = config[status] ?? config.HEALTHY;
-  return <span className={badge.className}>{badge.label}</span>;
-}
-
 function SummaryCards({ items }: { items: StockItemResponse[] }) {
   const total = items.length;
   const healthy = items.filter((i) => getItemStatus(i) === 'HEALTHY').length;
   const lowStock = items.filter((i) => getItemStatus(i) === 'LOW_STOCK').length;
   const outOfStock = items.filter((i) => getItemStatus(i) === 'OUT_OF_STOCK').length;
 
-  const cards = [
-    { label: 'Total SKUs', value: total, color: 'text-slate-900' },
-    { label: 'Healthy', value: healthy, color: 'text-emerald-600' },
-    { label: 'Low Stock', value: lowStock, color: 'text-amber-600' },
-    { label: 'Out of Stock', value: outOfStock, color: 'text-rose-600' },
-  ];
-
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-      {cards.map((card) => (
-        <Card key={card.label} className="text-center py-4">
-          <p className={`text-2xl font-semibold font-mono ${card.color}`}>{card.value}</p>
-          <p className="text-xs text-slate-500 mt-1">{card.label}</p>
-        </Card>
-      ))}
+      <StatCard
+        title="Total SKUs"
+        value={total}
+        subtitle="Catalog tracked"
+        icon={<Boxes className="w-5 h-5 text-primary-600 dark:text-primary-400" />}
+      />
+      <StatCard
+        title="Healthy"
+        value={healthy}
+        subtitle="Above reorder threshold"
+        icon={<CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />}
+      />
+      <StatCard
+        title="Low Stock"
+        value={lowStock}
+        subtitle="Needs replenishment"
+        icon={<AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" />}
+      />
+      <StatCard
+        title="Out of Stock"
+        value={outOfStock}
+        subtitle="Immediate deficit"
+        icon={<XCircle className="w-5 h-5 text-rose-600 dark:text-rose-400" />}
+      />
     </div>
   );
 }
@@ -70,6 +72,7 @@ export default function InventoryListPage() {
   const { data: pagedData, isLoading, error, refetch } = useInventoryQuery();
   const stockItems = pagedData?.content ?? [];
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'HEALTHY' | 'LOW_STOCK' | 'OUT_OF_STOCK'>('ALL');
 
   // Modal State
   const [showAddModal, setShowAddModal] = useState(false);
@@ -102,402 +105,382 @@ export default function InventoryListPage() {
     setShowAddModal(true);
   };
 
-  const handleAddInventory = async (e: React.FormEvent) => {
+  const handleCreateInventory = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setFormError(null);
+    setIsSubmitting(true);
 
     try {
-      let targetProductId = selectedProductId;
+      let productId = selectedProductId;
 
       if (mode === 'NEW_PRODUCT') {
-        const newProduct = await createProduct({
-          name,
-          sku,
-          description: description || undefined,
+        if (!name.trim() || !sku.trim()) {
+          setFormError('Product Name and SKU are required');
+          setIsSubmitting(false);
+          return;
+        }
+
+        const newProd = await createProduct({
+          name: name.trim(),
+          sku: sku.trim().toUpperCase(),
+          description: description.trim(),
           unitOfMeasure,
         });
-        targetProductId = newProduct.id;
+        productId = newProd.id;
+      }
+
+      if (!productId) {
+        setFormError('Please select or create a valid product');
+        setIsSubmitting(false);
+        return;
       }
 
       await createStockItem({
-        productId: targetProductId,
+        productId,
         quantityOnHand: parseInt(quantityOnHand, 10) || 0,
         reorderPoint: parseInt(reorderPoint, 10) || 0,
         safetyStock: parseInt(safetyStock, 10) || 0,
       });
 
-      // Reset Form & Refetch
+      // Reset & Refresh
       setShowAddModal(false);
       setName('');
       setSku('');
       setDescription('');
-      setQuantityOnHand('100');
-      setReorderPoint('20');
-      setSafetyStock('10');
-      await refetch();
+      refetch();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to add inventory. Please check SKU uniqueness.';
-      setFormError(msg);
+      const axiosError = err as { response?: { data?: { detail?: string; message?: string } } };
+      const message =
+        axiosError?.response?.data?.detail ??
+        axiosError?.response?.data?.message ??
+        'Failed to create inventory item. SKU may already exist.';
+      setFormError(message);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const filteredItems = stockItems.filter(
-    (item) =>
-      item.product?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.product?.sku?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredItems = stockItems.filter((item) => {
+    const productName = item.product?.name || '';
+    const productSku = item.product?.sku || '';
+    const matchesSearch =
+      productName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      productSku.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    if (statusFilter === 'ALL') return matchesSearch;
+    return matchesSearch && getItemStatus(item) === statusFilter;
+  });
 
   return (
     <div className="page-container">
       {/* Page Header */}
       <PageHeader
-        title="Inventory"
-        subtitle="Track product stock levels, safety buffer, and reorder status"
+        title="Inventory Management"
+        subtitle="Real-time stock levels, SKU movements, and autonomous reorder triggers"
         badge={<Badge variant="neutral">{stockItems.length} SKUs</Badge>}
+        actions={
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Plus className="w-4 h-4" />}
+            onClick={openAddModal}
+          >
+            Add Inventory
+          </Button>
+        }
       />
 
-      {/* Loading State */}
-      {isLoading && (
-        <Card className="text-center py-16">
-          <div className="inline-flex items-center gap-2 text-slate-500 text-sm">
-            <svg
-              className="animate-spin h-5 w-5 text-primary-600"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              />
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              />
-            </svg>
-            Loading inventory...
+      {/* Summary Cards */}
+      <SummaryCards items={stockItems} />
+
+      {/* Filter and Search Bar */}
+      <Card className="p-4 mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search by Product Name or SKU..."
+              className="input-field pl-9"
+            />
           </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto">
+            {(['ALL', 'HEALTHY', 'LOW_STOCK', 'OUT_OF_STOCK'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setStatusFilter(tab)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                  statusFilter === tab
+                    ? 'bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 border border-primary-200/80 dark:border-primary-800'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                {tab.replace('_', ' ')}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Card>
+
+      {/* Inventory Data Table */}
+      {isLoading ? (
+        <Card className="p-8 text-center text-slate-500 dark:text-slate-400 text-sm">
+          Loading inventory...
         </Card>
-      )}
-
-      {/* Error State */}
-      {error && (
-        <Card>
-          <div className="rounded-md bg-rose-50 border border-rose-200 p-4">
-            <p className="text-sm text-rose-700">
-              Failed to load inventory data. Please try again.
-            </p>
-          </div>
+      ) : error ? (
+        <Card className="p-6 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60">
+          Failed to load inventory data. Please try again.
         </Card>
-      )}
-
-      {/* Data Loaded */}
-      {pagedData && (
-        <>
-          {/* Summary Cards */}
-          <SummaryCards items={stockItems} />
-
-          {/* Search & Filter Toolbar with Single Right-Corner Add Inventory Button */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-4">
-            <div className="relative w-full sm:w-80">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                placeholder="Search by SKU or product name..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="input-field pl-9"
-              />
-            </div>
-
-            <Button
-              variant="primary"
-              size="md"
-              leftIcon={<Plus className="w-4 h-4" />}
-              onClick={openAddModal}
-              className="w-full sm:w-auto"
-            >
-              Add Inventory
-            </Button>
-          </div>
-
-          {/* Inventory Table */}
-          <div className="card overflow-hidden p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs sm:text-sm">
-                <thead>
-                  <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500">
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider">
-                      Product
-                    </th>
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider">
-                      SKU
-                    </th>
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-right">
-                      Qty on Hand
-                    </th>
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-right">
-                      Reserved
-                    </th>
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-right">
-                      Reorder Point
-                    </th>
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-right">
-                      Safety Stock
-                    </th>
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider">
-                      Status
-                    </th>
+      ) : (
+        <div className="w-full bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-card dark:shadow-card-dark">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
+                  <th className="py-3.5 px-4">Product / SKU</th>
+                  <th className="py-3.5 px-4 text-right">On Hand</th>
+                  <th className="py-3.5 px-4 text-right">Reorder Point</th>
+                  <th className="py-3.5 px-4 text-right">Safety Stock</th>
+                  <th className="py-3.5 px-4 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                {filteredItems.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-12 text-center text-slate-400 dark:text-slate-500 text-sm">
+                      No inventory items found.
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredItems.map((item) => (
-                    <tr
-                      key={item.id}
-                      className="hover:bg-slate-50/70 transition-colors duration-100"
-                    >
-                      <td className="px-5 py-3.5">
-                        <div>
-                          <p className="font-semibold text-slate-900">
-                            {item.product?.name ?? 'Unnamed Product'}
-                          </p>
-                          {item.product?.description && (
-                            <p className="text-xs text-slate-400 mt-0.5 truncate max-w-xs">
-                              {item.product.description}
-                            </p>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-5 py-3.5 font-mono text-slate-600 text-xs">
-                        {item.product?.sku ?? 'N/A'}
-                      </td>
-                      <td className="px-5 py-3.5 font-mono font-medium text-right tabular-nums text-slate-900">
-                        {item.quantityOnHand}
-                      </td>
-                      <td className="px-5 py-3.5 font-mono text-right tabular-nums text-slate-500">
-                        {item.quantityReserved ?? 0}
-                      </td>
-                      <td className="px-5 py-3.5 font-mono text-right tabular-nums text-slate-500">
-                        {item.reorderPoint}
-                      </td>
-                      <td className="px-5 py-3.5 font-mono text-right tabular-nums text-slate-500">
-                        {item.safetyStock ?? 0}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <StatusBadge status={getItemStatus(item)} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Empty State */}
-            {filteredItems.length === 0 && (
-              <div className="text-center py-12">
-                <Package className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                <p className="text-sm text-slate-500">No inventory items found.</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  leftIcon={<Plus className="w-3.5 h-3.5" />}
-                  onClick={openAddModal}
-                  className="mt-3"
-                >
-                  Add Your First Stock Item
-                </Button>
-              </div>
-            )}
+                ) : (
+                  filteredItems.map((item) => {
+                    const status = getItemStatus(item);
+                    return (
+                      <tr
+                        key={item.id}
+                        className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors"
+                      >
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center gap-3">
+                            <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                              <Package className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <p className="font-semibold text-slate-900 dark:text-white leading-tight">
+                                {item.product?.name || 'Unnamed Product'}
+                              </p>
+                              <p className="text-xs font-mono text-slate-400 dark:text-slate-500 mt-0.5">
+                                {item.product?.sku || 'NO-SKU'}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 text-right font-mono font-semibold text-slate-900 dark:text-white">
+                          {item.quantityOnHand}
+                        </td>
+                        <td className="py-3.5 px-4 text-right font-mono text-slate-500 dark:text-slate-400">
+                          {item.reorderPoint}
+                        </td>
+                        <td className="py-3.5 px-4 text-right font-mono text-slate-500 dark:text-slate-400">
+                          {item.safetyStock}
+                        </td>
+                        <td className="py-3.5 px-4 text-center">
+                          <StatusBadge status={status} />
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
-        </>
+        </div>
       )}
 
-      {/* Add Inventory Dialog */}
-      <Dialog
-        isOpen={showAddModal}
-        onClose={() => setShowAddModal(false)}
-        title="Add Inventory Item"
-        description="Add a new catalog product or attach inventory levels to an existing item."
-      >
-        <form onSubmit={handleAddInventory} className="space-y-4">
-          {formError && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-md text-xs text-rose-700">
-              {formError}
-            </div>
-          )}
-
-          {/* Mode Selector */}
-          <div className="flex gap-4 border-b border-slate-200 pb-3">
-            <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-              <input
-                type="radio"
-                name="mode"
-                checked={mode === 'NEW_PRODUCT'}
-                onChange={() => setMode('NEW_PRODUCT')}
-                className="text-primary-600"
-              />
-              Create New SKU
-            </label>
-            {existingProducts.length > 0 && (
-              <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                <input
-                  type="radio"
-                  name="mode"
-                  checked={mode === 'EXISTING_PRODUCT'}
-                  onChange={() => setMode('EXISTING_PRODUCT')}
-                  className="text-primary-600"
-                />
-                Select Existing Product
-              </label>
-            )}
-          </div>
-
-          {mode === 'NEW_PRODUCT' ? (
-            <>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Product Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="input-field"
-                  placeholder="e.g. Precision Sensor Module"
-                />
+      {/* Add Inventory Modal */}
+      {showAddModal && (
+        <Dialog
+          isOpen={showAddModal}
+          onClose={() => setShowAddModal(false)}
+          title="Add Inventory Item"
+          description="Create a product or assign stock tracking parameters"
+        >
+          <div className="space-y-4">
+            {formError && (
+              <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs rounded-md">
+                {formError}
               </div>
+            )}
 
-              <div className="grid grid-cols-2 gap-3">
+            {/* Mode Switcher */}
+            <div className="flex rounded-lg p-1 bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => setMode('NEW_PRODUCT')}
+                className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                  mode === 'NEW_PRODUCT'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                New Product & Stock
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('EXISTING_PRODUCT')}
+                className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                  mode === 'EXISTING_PRODUCT'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Existing Catalog SKU
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateInventory} className="space-y-3.5">
+              {mode === 'NEW_PRODUCT' ? (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Product Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="e.g. Industrial Drill Bit Set"
+                      className="input-field"
+                      required
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        SKU Identifier *
+                      </label>
+                      <input
+                        type="text"
+                        value={sku}
+                        onChange={(e) => setSku(e.target.value)}
+                        placeholder="e.g. IND-DRL-001"
+                        className="input-field uppercase font-mono"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        Unit of Measure
+                      </label>
+                      <select
+                        value={unitOfMeasure}
+                        onChange={(e) => setUnitOfMeasure(e.target.value)}
+                        className="input-field"
+                      >
+                        <option value="UNITS">Units (pcs)</option>
+                        <option value="BOXES">Boxes</option>
+                        <option value="KG">Kilograms (kg)</option>
+                        <option value="LITERS">Liters (L)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Description
+                    </label>
+                    <input
+                      type="text"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Optional specifications..."
+                      className="input-field"
+                    />
+                  </div>
+                </>
+              ) : (
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    SKU Code *
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Select Catalog Product
+                  </label>
+                  <select
+                    value={selectedProductId}
+                    onChange={(e) => setSelectedProductId(e.target.value)}
+                    className="input-field"
+                  >
+                    {existingProducts.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.sku})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Stock Parameters */}
+              <div className="grid grid-cols-3 gap-3 pt-1">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Quantity
                   </label>
                   <input
-                    type="text"
-                    required
-                    value={sku}
-                    onChange={(e) => setSku(e.target.value)}
-                    className="input-field font-mono uppercase"
-                    placeholder="SKU-SEN-001"
+                    type="number"
+                    value={quantityOnHand}
+                    onChange={(e) => setQuantityOnHand(e.target.value)}
+                    min="0"
+                    className="input-field font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Unit of Measure
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Reorder Point
                   </label>
-                  <select
-                    value={unitOfMeasure}
-                    onChange={(e) => setUnitOfMeasure(e.target.value)}
-                    className="input-field"
-                  >
-                    <option value="UNITS">Units</option>
-                    <option value="PCS">PCS</option>
-                    <option value="BOX">Box</option>
-                    <option value="KG">KG</option>
-                    <option value="LITERS">Liters</option>
-                  </select>
+                  <input
+                    type="number"
+                    value={reorderPoint}
+                    onChange={(e) => setReorderPoint(e.target.value)}
+                    min="0"
+                    className="input-field font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Safety Stock
+                  </label>
+                  <input
+                    type="number"
+                    value={safetyStock}
+                    onChange={(e) => setSafetyStock(e.target.value)}
+                    min="0"
+                    className="input-field font-mono"
+                  />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Description
-                </label>
-                <input
-                  type="text"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="input-field"
-                  placeholder="High-accuracy optical sensor"
-                />
+              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowAddModal(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  isLoading={isSubmitting}
+                >
+                  Save Inventory Item
+                </Button>
               </div>
-            </>
-          ) : (
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                Choose Product *
-              </label>
-              <select
-                value={selectedProductId}
-                onChange={(e) => setSelectedProductId(e.target.value)}
-                className="input-field"
-                required
-              >
-                {existingProducts.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.sku})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* Inventory Quantities */}
-          <div className="grid grid-cols-3 gap-3 pt-1 border-t border-slate-100">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                Initial Qty *
-              </label>
-              <input
-                type="number"
-                min="0"
-                required
-                value={quantityOnHand}
-                onChange={(e) => setQuantityOnHand(e.target.value)}
-                className="input-field font-mono"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                Reorder Point *
-              </label>
-              <input
-                type="number"
-                min="0"
-                required
-                value={reorderPoint}
-                onChange={(e) => setReorderPoint(e.target.value)}
-                className="input-field font-mono"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                Safety Stock *
-              </label>
-              <input
-                type="number"
-                min="0"
-                required
-                value={safetyStock}
-                onChange={(e) => setSafetyStock(e.target.value)}
-                className="input-field font-mono"
-              />
-            </div>
+            </form>
           </div>
-
-          <div className="flex justify-end gap-2 pt-3">
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={() => setShowAddModal(false)}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Adding...' : 'Add to Inventory'}
-            </Button>
-          </div>
-        </form>
-      </Dialog>
+        </Dialog>
+      )}
     </div>
   );
 }

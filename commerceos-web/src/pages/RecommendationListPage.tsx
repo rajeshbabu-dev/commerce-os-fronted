@@ -16,6 +16,8 @@ import type { PurchaseRecommendationResponse } from '../api/recommendation';
 import PageHeader from '../components/layout/PageHeader';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
+import StatCard from '../components/common/StatCard';
+import { Zap, AlertTriangle, DollarSign } from 'lucide-react';
 
 function SummaryCards({
   recommendations,
@@ -36,22 +38,26 @@ function SummaryCards({
     maximumFractionDigits: 2,
   }).format(estTotalSpend);
 
-  const cards = [
-    { label: 'Total Open', value: totalOpen, color: 'text-slate-900' },
-    { label: 'Critical Urgency', value: criticalCount, color: 'text-rose-600' },
-    { label: 'Est Total Spend', value: formattedSpend, color: 'text-primary-600' },
-  ];
-
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-      {cards.map((card) => (
-        <Card key={card.label} className="text-center py-4">
-          <p className={`text-2xl font-semibold font-mono ${card.color}`}>
-            {card.value}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">{card.label}</p>
-        </Card>
-      ))}
+      <StatCard
+        title="Total Open"
+        value={totalOpen}
+        subtitle="Actionable replenishment cues"
+        icon={<Zap className="w-5 h-5 text-purple-600 dark:text-purple-400" />}
+      />
+      <StatCard
+        title="Critical Urgency"
+        value={criticalCount}
+        subtitle="Immediate stockout risk"
+        icon={<AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400" />}
+      />
+      <StatCard
+        title="Est Total Spend"
+        value={formattedSpend}
+        subtitle="Total open purchase value"
+        icon={<DollarSign className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />}
+      />
     </div>
   );
 }
@@ -93,14 +99,14 @@ export default function RecommendationListPage() {
       {/* Page Header */}
       <PageHeader
         title="Purchase Recommendations"
-        subtitle="AI-generated reorder suggestions based on safety stock and lead times"
+        subtitle="Autonomous replenishment cues synthesized by Claude AI engine based on buffer margins and lead times"
         badge={<Badge variant="ai">Claude Intelligence</Badge>}
       />
 
       {/* Loading State */}
       {isLoading && (
         <Card className="text-center py-16">
-          <div className="inline-flex items-center gap-2 text-slate-500 text-sm">
+          <div className="inline-flex items-center gap-2 text-slate-500 dark:text-slate-400 text-sm">
             <svg
               className="animate-spin h-5 w-5 text-primary-600"
               fill="none"
@@ -128,7 +134,7 @@ export default function RecommendationListPage() {
       {/* Error State */}
       {error && (
         <Card>
-          <div className="rounded-md bg-rose-50 border border-rose-200 p-4 text-sm text-rose-700">
+          <div className="rounded-md bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 p-4 text-sm text-rose-700 dark:text-rose-300">
             Failed to load recommendations. Please try again.
           </div>
         </Card>
@@ -141,24 +147,26 @@ export default function RecommendationListPage() {
           <SummaryCards recommendations={recommendations} />
 
           {/* Status Filter Tabs */}
-          <div className="flex border-b border-slate-200/80 mb-6 gap-2">
-            {tabs.map((tab) => {
-              const isActive = selectedStatus === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  onClick={() => setSelectedStatus(tab.key)}
-                  className={`py-2 px-3.5 font-semibold text-xs rounded-t-md transition-all ${
-                    isActive
-                      ? 'border-b-2 border-primary-600 text-primary-700 bg-primary-50/50'
-                      : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+          <Card className="p-2 mb-6">
+            <div className="flex items-center gap-1.5 overflow-x-auto">
+              {tabs.map((tab) => {
+                const isActive = selectedStatus === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    onClick={() => setSelectedStatus(tab.key)}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                      isActive
+                        ? 'bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 border border-primary-200/80 dark:border-primary-800 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </Card>
 
           {/* Recommendation Cards Grid */}
           {filteredRecommendations.length > 0 ? (
@@ -176,7 +184,7 @@ export default function RecommendationListPage() {
               ))}
             </div>
           ) : (
-            <Card className="text-center py-12 text-slate-500 text-sm">
+            <Card className="text-center py-12 text-slate-400 dark:text-slate-500 text-sm">
               No recommendations found for status &quot;{selectedStatus}&quot;.
             </Card>
           )}

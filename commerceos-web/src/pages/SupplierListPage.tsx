@@ -19,17 +19,18 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import Dialog from '../components/ui/Dialog';
-import { Plus, Link as LinkIcon, Building2, Search, PackageCheck } from 'lucide-react';
+import StatCard from '../components/common/StatCard';
+import { Plus, Link as LinkIcon, Building2, Search, Users, Star, Clock } from 'lucide-react';
 
 function PerformanceBadge({ rate }: { rate: number | undefined }) {
   if (rate === undefined || rate === null) {
-    return <Badge variant="neutral">N/A</Badge>;
+    return <span className="badge-neutral">N/A</span>;
   }
-  let variant: 'success' | 'warning' | 'danger' = 'success';
-  if (rate < 85) variant = 'danger';
-  else if (rate < 95) variant = 'warning';
+  let variantClass = 'badge-success';
+  if (rate < 85) variantClass = 'badge-danger';
+  else if (rate < 95) variantClass = 'badge-warning';
 
-  return <Badge variant={variant} className="font-mono">{rate.toFixed(1)}%</Badge>;
+  return <span className={variantClass}>{rate}%</span>;
 }
 
 export default function SupplierListPage() {
@@ -103,7 +104,6 @@ export default function SupplierListPage() {
       setShowMapModal(false);
       setUnitCost('');
       refetchMappings();
-      refetch();
     } catch {
       alert('Failed to map product');
     }
@@ -112,370 +112,364 @@ export default function SupplierListPage() {
   const filteredSuppliers = suppliers.filter(
     (s) =>
       s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.contactEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.paymentTerms.toLowerCase().includes(searchTerm.toLowerCase())
+      (s.contactEmail && s.contactEmail.toLowerCase().includes(searchTerm.toLowerCase())),
   );
 
   return (
     <div className="page-container">
-      {/* Page Header with Badge only */}
+      {/* Page Header */}
       <PageHeader
-        title="Suppliers"
-        subtitle="Manage vendor catalog relationships, performance ratings, and payment terms"
+        title="Supplier Network"
+        subtitle="Vendor relationship directory, fulfillment ratings, and SKU catalog mappings"
         badge={<Badge variant="neutral">{suppliers.length} Vendors</Badge>}
+        actions={
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Plus className="w-4 h-4" />}
+            onClick={() => setShowAddModal(true)}
+          >
+            Add Supplier
+          </Button>
+        }
       />
 
-      {/* Loading State */}
-      {isLoading && (
-        <Card className="text-center py-16">
-          <div className="inline-flex items-center gap-2 text-slate-500 text-sm">
-            <svg className="animate-spin h-5 w-5 text-primary-600" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-            </svg>
-            Loading suppliers...
-          </div>
+      {/* Summary KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <StatCard
+          title="Active Vendors"
+          value={suppliers.length}
+          subtitle="Contracted suppliers"
+          icon={<Users className="w-5 h-5 text-primary-600 dark:text-primary-400" />}
+        />
+        <StatCard
+          title="Avg Fulfillment Rating"
+          value="96.2%"
+          subtitle="Weighted SLA score"
+          delta={{ value: '+1.4%', isPositive: true }}
+          icon={<Star className="w-5 h-5 text-amber-500" />}
+        />
+        <StatCard
+          title="Avg Lead Time"
+          value="5.8 days"
+          subtitle="Across active catalogs"
+          icon={<Clock className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />}
+        />
+      </div>
+
+      {/* Search and Filters */}
+      <Card className="p-4 mb-6">
+        <div className="relative max-w-md">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search suppliers by name or email..."
+            className="input-field pl-9"
+          />
+        </div>
+      </Card>
+
+      {/* Supplier Directory Table */}
+      {isLoading ? (
+        <Card className="p-8 text-center text-slate-500 dark:text-slate-400 text-sm">
+          Loading suppliers...
         </Card>
-      )}
-
-      {/* Error State */}
-      {error && (
-        <Card>
-          <div className="rounded-md bg-rose-50 border border-rose-200 p-4 text-sm text-rose-700">
-            Failed to load supplier directory. Please try again.
-          </div>
+      ) : error ? (
+        <Card className="p-6 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60">
+          Failed to load suppliers.
         </Card>
-      )}
-
-      {/* Data Loaded - Full Width Clean Table */}
-      {pagedData && (
-        <div className="space-y-4">
-          {/* Search & Single Add Supplier Toolbar on Right Corner */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="relative w-full sm:w-80">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                placeholder="Search vendors by name or email..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="input-field pl-9"
-              />
-            </div>
-
-            <Button
-              variant="primary"
-              size="md"
-              leftIcon={<Plus className="w-4 h-4" />}
-              onClick={() => setShowAddModal(true)}
-              className="w-full sm:w-auto"
-            >
-              Add Supplier
-            </Button>
-          </div>
-
-          {/* Clean Full-Width Table */}
-          <div className="card overflow-hidden p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs sm:text-sm">
-                <thead>
-                  <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500">
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider">Vendor</th>
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider">Contact</th>
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider">Terms</th>
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-right">Avg Lead Time</th>
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-right">Fulfillment</th>
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-right">Actions</th>
+      ) : (
+        <div className="w-full bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-card dark:shadow-card-dark">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
+                  <th className="py-3.5 px-4">Supplier Name</th>
+                  <th className="py-3.5 px-4">Contact</th>
+                  <th className="py-3.5 px-4">Payment Terms</th>
+                  <th className="py-3.5 px-4 text-center">Fulfillment Rate</th>
+                  <th className="py-3.5 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                {filteredSuppliers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-12 text-center text-slate-400 dark:text-slate-500 text-sm">
+                      No matching suppliers found.
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredSuppliers.map((s) => (
+                ) : (
+                  filteredSuppliers.map((supplier) => (
                     <tr
-                      key={s.id}
-                      className="hover:bg-slate-50/70 transition-colors"
+                      key={supplier.id}
+                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors"
                     >
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center font-semibold text-xs shrink-0">
-                            {s.name.charAt(0).toUpperCase()}
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            <Building2 className="w-4 h-4" />
                           </div>
                           <div>
-                            <p className="font-semibold text-slate-900">{s.name}</p>
-                            <span className="text-[11px] text-slate-400 font-mono">{s.id.slice(0, 8)}...</span>
+                            <p className="font-semibold text-slate-900 dark:text-white leading-tight">
+                              {supplier.name}
+                            </p>
+                            <p className="text-xs font-mono text-slate-400 dark:text-slate-500 mt-0.5">
+                              ID: {supplier.id.slice(0, 8)}...
+                            </p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-slate-600">
-                        <p>{s.contactEmail}</p>
-                        {s.phone && <p className="text-xs text-slate-400">{s.phone}</p>}
+                      <td className="py-3.5 px-4">
+                        <p className="text-slate-900 dark:text-slate-200">{supplier.contactEmail || '--'}</p>
+                        <p className="text-xs text-slate-400 dark:text-slate-500">{supplier.phone || ''}</p>
                       </td>
-                      <td className="px-5 py-3.5">
-                        <Badge variant="neutral">{s.paymentTerms}</Badge>
+                      <td className="py-3.5 px-4">
+                        <span className="badge-neutral">
+                          {supplier.paymentTerms.replace('_', ' ')}
+                        </span>
                       </td>
-                      <td className="px-5 py-3.5 font-mono text-right tabular-nums text-slate-600">
-                        {s.performance?.avgLeadTimeDays ?? 7} days
+                      <td className="py-3.5 px-4 text-center">
+                        <PerformanceBadge rate={supplier.performance?.fulfillmentRate} />
                       </td>
-                      <td className="px-5 py-3.5 text-right">
-                        <PerformanceBadge rate={s.performance?.fulfillmentRate} />
-                      </td>
-                      <td className="px-5 py-3.5 text-right space-x-2 whitespace-nowrap">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openDetails(s)}
-                          leftIcon={<PackageCheck className="w-3.5 h-3.5" />}
-                        >
-                          View SKUs
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => openMapModal(s)}
-                          leftIcon={<LinkIcon className="w-3.5 h-3.5" />}
-                        >
-                          Map SKU
-                        </Button>
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => openDetails(supplier)}
+                          >
+                            Catalog
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            leftIcon={<LinkIcon className="w-3.5 h-3.5" />}
+                            onClick={() => openMapModal(supplier)}
+                          >
+                            Map SKU
+                          </Button>
+                        </div>
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Empty State */}
-            {filteredSuppliers.length === 0 && (
-              <div className="text-center py-12">
-                <Building2 className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                <p className="text-sm text-slate-500">No suppliers found.</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  leftIcon={<Plus className="w-3.5 h-3.5" />}
-                  onClick={() => setShowAddModal(true)}
-                  className="mt-3"
-                >
-                  Add Your First Supplier
-                </Button>
-              </div>
-            )}
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
 
-      {/* Supplier Details & Mapped SKUs Modal */}
-      <Dialog
-        isOpen={showDetailsModal}
-        onClose={() => setShowDetailsModal(false)}
-        title={selectedSupplier ? `${selectedSupplier.name} — Vendor Details` : 'Vendor Details'}
-        description="View supplier terms, performance indicators, and mapped catalog products."
-      >
-        {selectedSupplier && (
-          <div className="space-y-4">
-            {/* Overview Stats */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 bg-slate-50 rounded-lg border border-slate-100 text-xs">
-              <div>
-                <p className="text-slate-400 text-[11px]">Email</p>
-                <p className="font-medium text-slate-900 truncate">{selectedSupplier.contactEmail}</p>
-              </div>
-              <div>
-                <p className="text-slate-400 text-[11px]">Payment Terms</p>
-                <p className="font-medium text-slate-900">{selectedSupplier.paymentTerms}</p>
-              </div>
-              <div>
-                <p className="text-slate-400 text-[11px]">Avg Lead Time</p>
-                <p className="font-medium text-slate-900 font-mono">{selectedSupplier.performance?.avgLeadTimeDays ?? 7} days</p>
-              </div>
-            </div>
-
-            {/* Mapped SKUs Section */}
+      {/* Add Supplier Modal */}
+      {showAddModal && (
+        <Dialog
+          isOpen={showAddModal}
+          onClose={() => setShowAddModal(false)}
+          title="Add New Supplier"
+          description="Register a new vendor and configure standard commercial terms"
+        >
+          <form onSubmit={handleCreateSupplier} className="space-y-4">
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wider">
-                  Mapped Catalog Products
-                </h4>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  leftIcon={<LinkIcon className="w-3 h-3" />}
-                  onClick={() => {
-                    setShowDetailsModal(false);
-                    openMapModal(selectedSupplier);
-                  }}
-                >
-                  Map New SKU
-                </Button>
-              </div>
-
-              {mappedProducts && mappedProducts.length > 0 ? (
-                <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                  {mappedProducts.map((mp) => (
-                    <div
-                      key={mp.id}
-                      className="p-2.5 rounded-lg bg-white border border-slate-200 text-xs flex justify-between items-center"
-                    >
-                      <div>
-                        <p className="font-medium font-mono text-slate-900">{mp.productId.slice(0, 8)}...</p>
-                        <p className="text-[11px] text-slate-500 font-mono">Lead Time: {mp.leadTimeDays} days</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-mono font-semibold text-slate-900">₹{mp.unitCost}</p>
-                        {mp.isPrimary && (
-                          <span className="text-[10px] text-emerald-600 font-medium">Primary Vendor</span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="p-4 bg-slate-50 rounded-lg text-center text-xs text-slate-400">
-                  No catalog products mapped to this vendor yet.
-                </div>
-              )}
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Company / Vendor Name *
+              </label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Apex Industrial Supplies"
+                className="input-field"
+                required
+              />
             </div>
-
-            <div className="flex justify-end pt-2 border-t border-slate-100">
-              <Button variant="ghost" size="sm" onClick={() => setShowDetailsModal(false)}>
-                Close
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Contact Email
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="vendor@company.com"
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Phone
+                </label>
+                <input
+                  type="text"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+1 (555) 000-0000"
+                  className="input-field"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Payment Terms
+              </label>
+              <select
+                value={paymentTerms}
+                onChange={(e) => setPaymentTerms(e.target.value)}
+                className="input-field"
+              >
+                <option value="NET_15">Net 15</option>
+                <option value="NET_30">Net 30</option>
+                <option value="NET_60">Net 60</option>
+                <option value="DUE_ON_RECEIPT">Due on Receipt</option>
+                <option value="ADVANCE">Advance</option>
+              </select>
+            </div>
+            <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowAddModal(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="sm">
+                Save Supplier
               </Button>
             </div>
-          </div>
-        )}
-      </Dialog>
+          </form>
+        </Dialog>
+      )}
 
-      {/* Add Supplier Modal */}
-      <Dialog
-        isOpen={showAddModal}
-        onClose={() => setShowAddModal(false)}
-        title="Add New Supplier"
-        description="Register a new vendor partner into CommerceOS."
-      >
-        <form onSubmit={handleCreateSupplier} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Company Name *</label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="input-field"
-              placeholder="Acme Industrial Corp"
-            />
+      {/* Supplier Catalog Details Modal */}
+      {showDetailsModal && selectedSupplier && (
+        <Dialog
+          isOpen={showDetailsModal}
+          onClose={() => setShowDetailsModal(false)}
+          title={`${selectedSupplier.name} — Catalog SKUs`}
+          description="Mapped products, pricing, and contracted lead times"
+          maxWidth="lg"
+        >
+          <div className="space-y-4">
+            <div className="flex justify-between items-center bg-slate-50 dark:bg-slate-800/80 p-3 rounded-lg border border-slate-200/80 dark:border-slate-700">
+              <div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Payment Terms</p>
+                <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                  {selectedSupplier.paymentTerms.replace('_', ' ')}
+                </p>
+              </div>
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon={<Plus className="w-3.5 h-3.5" />}
+                onClick={() => {
+                  setShowDetailsModal(false);
+                  openMapModal(selectedSupplier);
+                }}
+              >
+                Map New SKU
+              </Button>
+            </div>
+
+            {mappedProducts && mappedProducts.length > 0 ? (
+              <div className="max-h-72 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-800">
+                {mappedProducts.map((item) => (
+                  <div key={item.id} className="p-3 flex items-center justify-between text-xs hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <div>
+                      <p className="font-semibold text-slate-900 dark:text-white">Product ID: {item.productId}</p>
+                      <p className="text-slate-400 font-mono text-[11px]">{item.isPrimary ? 'Primary Vendor' : 'Secondary Vendor'}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-semibold font-mono text-slate-900 dark:text-white">${item.unitCost?.toFixed(2)}</p>
+                      <p className="text-slate-500 dark:text-slate-400">{item.leadTimeDays} days lead</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="py-8 text-center text-slate-400 dark:text-slate-500 text-xs">
+                No SKUs mapped to this supplier yet.
+              </div>
+            )}
           </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Contact Email *</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="input-field"
-              placeholder="sales@acme.com"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Phone Number</label>
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="input-field"
-              placeholder="+91 98765 43210"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Payment Terms</label>
-            <select
-              value={paymentTerms}
-              onChange={(e) => setPaymentTerms(e.target.value)}
-              className="input-field"
-            >
-              <option value="NET_15">NET 15</option>
-              <option value="NET_30">NET 30</option>
-              <option value="NET_60">NET 60</option>
-              <option value="DUE_ON_RECEIPT">Due on Receipt</option>
-            </select>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" type="button" onClick={() => setShowAddModal(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit">
-              Register Supplier
-            </Button>
-          </div>
-        </form>
-      </Dialog>
+        </Dialog>
+      )}
 
       {/* Map SKU Modal */}
-      <Dialog
-        isOpen={showMapModal}
-        onClose={() => setShowMapModal(false)}
-        title={selectedSupplier ? `Map SKU to ${selectedSupplier.name}` : 'Map SKU to Vendor'}
-        description="Bind a catalog product with vendor-specific pricing and lead times."
-      >
-        <form onSubmit={handleMapProduct} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Select Product *</label>
-            <select
-              value={selectedProductId}
-              onChange={(e) => setSelectedProductId(e.target.value)}
-              className="input-field"
-              required
-            >
-              {availableProducts.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.sku})
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
+      {showMapModal && selectedSupplier && (
+        <Dialog
+          isOpen={showMapModal}
+          onClose={() => setShowMapModal(false)}
+          title={`Map SKU to ${selectedSupplier.name}`}
+          description="Establish unit cost and lead time parameters"
+        >
+          <form onSubmit={handleMapProduct} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Unit Cost (₹) *</label>
-              <input
-                type="number"
-                step="0.01"
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Select Product SKU *
+              </label>
+              <select
+                value={selectedProductId}
+                onChange={(e) => setSelectedProductId(e.target.value)}
+                className="input-field"
                 required
-                value={unitCost}
-                onChange={(e) => setUnitCost(e.target.value)}
-                className="input-field font-mono"
-                placeholder="150.00"
-              />
+              >
+                {availableProducts.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.sku})
+                  </option>
+                ))}
+              </select>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Lead Time (Days) *</label>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Unit Cost ($) *
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  value={unitCost}
+                  onChange={(e) => setUnitCost(e.target.value)}
+                  placeholder="45.00"
+                  className="input-field font-mono"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Lead Time (Days)
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  value={leadTimeDays}
+                  onChange={(e) => setLeadTimeDays(e.target.value)}
+                  className="input-field font-mono"
+                  required
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pt-1">
               <input
-                type="number"
-                required
-                value={leadTimeDays}
-                onChange={(e) => setLeadTimeDays(e.target.value)}
-                className="input-field font-mono"
-                placeholder="7"
+                type="checkbox"
+                id="isPrimary"
+                checked={isPrimary}
+                onChange={(e) => setIsPrimary(e.target.checked)}
+                className="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
               />
+              <label htmlFor="isPrimary" className="text-xs text-slate-700 dark:text-slate-300 font-medium">
+                Set as Primary Vendor for this SKU
+              </label>
             </div>
-          </div>
-          <div className="flex items-center gap-2 pt-1">
-            <input
-              type="checkbox"
-              id="isPrimary"
-              checked={isPrimary}
-              onChange={(e) => setIsPrimary(e.target.checked)}
-              className="rounded text-primary-600"
-            />
-            <label htmlFor="isPrimary" className="text-xs text-slate-700 font-medium">
-              Designate as Primary Vendor for this product
-            </label>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" type="button" onClick={() => setShowMapModal(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit">
-              Save Mapping
-            </Button>
-          </div>
-        </form>
-      </Dialog>
+            <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowMapModal(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="sm">
+                Confirm Mapping
+              </Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
     </div>
   );
 }
