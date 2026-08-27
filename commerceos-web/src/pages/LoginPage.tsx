@@ -1,7 +1,7 @@
 /* =============================================================================
    CommerceOS — Login Page
    =============================================================================
-   Modernized enterprise login page with dark/light mode support,
+   Standard enterprise login page with dark/light mode support,
    accessible password visibility toggle, inline validation, and keyboard handling.
    ============================================================================= */
 
@@ -19,12 +19,9 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [loginMode, setLoginMode] = useState<'ADMIN' | 'VIEWER'>('ADMIN');
-  const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{
-    companyName?: string;
     email?: string;
     password?: string;
   }>({});
@@ -100,51 +97,7 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Role Mode Tabs */}
-        <div className="flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1 mb-5">
-          <button
-            type="button"
-            onClick={() => setLoginMode('ADMIN')}
-            className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all ${
-              loginMode === 'ADMIN'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-            }`}
-          >
-            Sign in as Admin
-          </button>
-          <button
-            type="button"
-            onClick={() => setLoginMode('VIEWER')}
-            className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all ${
-              loginMode === 'VIEWER'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-            }`}
-          >
-            Sign in as Viewer
-          </button>
-        </div>
-
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          {/* Company / Store Name */}
-          <div>
-            <label
-              htmlFor="companyName"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
-            >
-              {loginMode === 'ADMIN' ? 'Company / Store Name (Optional)' : 'Store Identifier / Organization Code'}
-            </label>
-            <input
-              id="companyName"
-              type="text"
-              value={companyName}
-              disabled={isLoading}
-              onChange={(e) => setCompanyName(e.target.value)}
-              className="input-field"
-              placeholder={loginMode === 'ADMIN' ? 'e.g. Acme Industrial Store' : 'e.g. store-01 or Acme'}
-            />
-          </div>
           {/* Email */}
           <div>
             <label
