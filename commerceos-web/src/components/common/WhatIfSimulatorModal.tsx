@@ -9,7 +9,7 @@ import { useState } from 'react';
 import Dialog from '../ui/Dialog';
 import Button from '../ui/Button';
 import Badge from '../ui/Badge';
-import { Sliders, AlertTriangle, TrendingUp, Clock, ShieldCheck, DollarSign } from 'lucide-react';
+import { AlertTriangle, TrendingUp, Clock, ShieldCheck, DollarSign } from 'lucide-react';
 
 export interface WhatIfSimulatorModalProps {
   isOpen: boolean;
@@ -18,10 +18,10 @@ export interface WhatIfSimulatorModalProps {
 
 export default function WhatIfSimulatorModal({ isOpen, onClose }: WhatIfSimulatorModalProps) {
   // Baseline inputs
-  const [currentStock, setCurrentStock] = useState(120);
-  const [baseDailyDemand, setBaseDailyDemand] = useState(15);
-  const [baseLeadTime, setBaseLeadTime] = useState(7);
-  const [unitCost, setUnitCost] = useState(45);
+  const currentStock = 120;
+  const baseDailyDemand = 15;
+  const baseLeadTime = 7;
+  const unitCost = 45;
 
   // Simulation adjustments
   const [demandChangePct, setDemandChangePct] = useState(20); // +20% demand

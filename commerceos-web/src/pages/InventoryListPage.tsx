@@ -291,8 +291,11 @@ export default function InventoryListPage() {
                       >
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            <div className="relative w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold text-xs shrink-0">
                               <Package className="w-4 h-4" />
+                              <div className="absolute -top-1 -right-1 p-0.5 bg-primary-600 text-white rounded-full" title="AI Catalog Active">
+                                <Sparkles className="w-2 h-2" />
+                              </div>
                             </div>
                             <div>
                               <p className="font-semibold text-slate-900 dark:text-white leading-tight">
