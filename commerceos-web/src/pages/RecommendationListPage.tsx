@@ -196,6 +196,27 @@ export default function RecommendationListPage() {
                 />
               ))}
             </div>
+          ) : recommendations.length === 0 ? (
+            <Card className="text-center py-16 px-6 max-w-lg mx-auto border-dashed border-2 border-slate-200 dark:border-slate-800 space-y-4">
+              <div className="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto">
+                <Zap className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">Not Enough Data Yet</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+                  Add inventory and vendor supply data to start generating autonomous AI replenishment recommendations.
+                </p>
+              </div>
+              <div className="pt-2">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => navigate('/inventory')}
+                >
+                  Manage Inventory
+                </Button>
+              </div>
+            </Card>
           ) : (
             <Card className="text-center py-12 text-slate-400 dark:text-slate-500 text-sm">
               No recommendations found for status &quot;{selectedStatus}&quot;.

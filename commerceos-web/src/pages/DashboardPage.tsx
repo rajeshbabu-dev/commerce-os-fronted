@@ -68,13 +68,22 @@ export default function DashboardPage() {
       .catch(() => setHealthError('Backend unreachable'));
   }, []);
 
+  const isAdmin = user?.roles?.some((r) => r.includes('ADMIN')) ?? false;
+  const isViewer = user?.roles?.some((r) => r.includes('VIEWER')) ?? false;
+
+  const primaryIdentity = isAdmin
+    ? (user?.companyName || user?.username || 'Commerce Store')
+    : (user?.email || user?.username || 'Viewer');
+
+  const roleLabel = isAdmin ? 'Administrator' : isViewer ? 'Viewer' : (user?.roles?.[0] ?? 'Operator');
+
   return (
     <div className="page-container">
       {/* Page Header */}
       <PageHeader
-        title={`Welcome back${user?.username ? `, ${user.username}` : ''}`}
-        subtitle="Operational command center and real-time inventory metrics"
-        badge={<Badge variant="info">Live Workspace</Badge>}
+        title={`Welcome back, ${primaryIdentity}`}
+        subtitle={`${roleLabel} Workspace — Real-time operational metrics and procurement intelligence`}
+        badge={<Badge variant="info">{roleLabel}</Badge>}
       />
 
       {/* System Health Heartbeat Banner */}

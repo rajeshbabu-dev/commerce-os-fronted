@@ -102,10 +102,20 @@ export default function Layout() {
     navigate('/', { replace: true });
   };
 
-  const rawName = user?.username || user?.email || 'User';
-  const displayName = rawName.includes('@') ? rawName.split('@')[0] : rawName;
+  const isAdmin = user?.roles?.some((r) => r.includes('ADMIN')) ?? false;
+  const isViewer = user?.roles?.some((r) => r.includes('VIEWER')) ?? false;
+
+  const displayName = isAdmin
+    ? (user?.companyName || user?.username || 'Commerce Store')
+    : (user?.email || user?.username || 'Viewer');
+
+  const displayRole = isAdmin
+    ? 'Administrator'
+    : isViewer
+    ? 'Viewer'
+    : (user?.roles?.[0]?.replace('ROLE_', '').replace('_', ' ') ?? 'User');
+
   const initial = displayName.charAt(0).toUpperCase();
-  const primaryRole = user?.roles?.[0]?.replace('_', ' ') ?? 'OPERATOR';
 
   return (
     <div className="min-h-screen bg-surface flex antialiased text-slate-900 dark:text-slate-100 selection:bg-indigo-500 selection:text-white">
@@ -208,8 +218,8 @@ export default function Layout() {
                 {initial}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-slate-900 dark:text-white truncate leading-tight">{displayName}</p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 capitalize truncate">{primaryRole.toLowerCase()}</p>
+                <p className="text-xs font-semibold text-slate-900 dark:text-white truncate leading-tight" title={displayName}>{displayName}</p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 capitalize truncate">{displayRole}</p>
               </div>
             </div>
             <button

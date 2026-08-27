@@ -35,9 +35,14 @@ export default function HomePage() {
     return 'Good evening';
   };
 
-  const rawName = user?.username || user?.email || '';
-  const displayName = rawName.includes('@') ? rawName.split('@')[0] : rawName;
-  const userRole = user?.roles?.[0] ?? 'OPERATOR';
+  const isAdmin = user?.roles?.some((r) => r.includes('ADMIN')) ?? false;
+  const isViewer = user?.roles?.some((r) => r.includes('VIEWER')) ?? false;
+
+  const primaryIdentity = isAdmin
+    ? (user?.companyName || user?.username || 'Commerce Store')
+    : (user?.email || user?.username || 'Viewer');
+
+  const roleLabel = isAdmin ? 'Administrator' : isViewer ? 'Viewer' : (user?.roles?.[0] ?? 'Operator');
 
   const featureCards = [
     {
@@ -104,14 +109,19 @@ export default function HomePage() {
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-200 border border-indigo-500/30">
-                <Sparkles className="w-3 h-3 text-indigo-300" /> Enterprise Workspace
+                <Sparkles className="w-3 h-3 text-indigo-300" /> {roleLabel}
               </span>
+              {isAdmin && user?.email && (
+                <span className="text-xs text-indigo-200/80 font-mono">
+                  {user.email} &middot;
+                </span>
+              )}
               <span className="text-xs text-indigo-200/80 font-mono">
                 {new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              {getGreeting()}{displayName ? `, ${displayName}` : ''}
+              {getGreeting()}, {primaryIdentity}
             </h1>
             <p className="text-xs sm:text-sm text-indigo-100/80 max-w-xl leading-relaxed">
               Welcome back to CommerceOS. Centralized inventory, automated purchase orders, vendor intelligence, and AI-powered recommendations.
@@ -206,7 +216,7 @@ export default function HomePage() {
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Activity className="w-4 h-4 text-indigo-600 dark:text-indigo-400" /> Quick Actions
             </h3>
-            <Badge variant="neutral">{userRole}</Badge>
+            <Badge variant="neutral">{roleLabel}</Badge>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

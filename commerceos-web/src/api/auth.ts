@@ -41,7 +41,9 @@ export interface UserResponse {
   roles: string[];
   permissions: string[];
   createdAt: string;
-  updatedAt: string;
+  updatedAt?: string;
+  companyName?: string;
+  organizationId?: string;
 }
 
 // ---------------------------------------------------------------------------
