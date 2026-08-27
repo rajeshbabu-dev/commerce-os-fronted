@@ -15,9 +15,11 @@ import {
 import type { PurchaseRecommendationResponse } from '../api/recommendation';
 import PageHeader from '../components/layout/PageHeader';
 import Card from '../components/ui/Card';
+import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import StatCard from '../components/common/StatCard';
-import { Zap, AlertTriangle, DollarSign } from 'lucide-react';
+import WhatIfSimulatorModal from '../components/common/WhatIfSimulatorModal';
+import { Zap, AlertTriangle, DollarSign, Sliders } from 'lucide-react';
 
 function SummaryCards({
   recommendations,
@@ -65,6 +67,7 @@ function SummaryCards({
 export default function RecommendationListPage() {
   const navigate = useNavigate();
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
+  const [showSimulator, setShowSimulator] = useState(false);
 
   const {
     data: pagedData,
@@ -101,6 +104,16 @@ export default function RecommendationListPage() {
         title="Purchase Recommendations"
         subtitle="Autonomous replenishment cues synthesized by Claude AI engine based on buffer margins and lead times"
         badge={<Badge variant="ai">Claude Intelligence</Badge>}
+        actions={
+          <Button
+            variant="secondary"
+            size="md"
+            leftIcon={<Sliders className="w-4 h-4" />}
+            onClick={() => setShowSimulator(true)}
+          >
+            What-If Simulator
+          </Button>
+        }
       />
 
       {/* Loading State */}
@@ -189,6 +202,14 @@ export default function RecommendationListPage() {
             </Card>
           )}
         </>
+      )}
+
+      {/* What-If Simulator Modal */}
+      {showSimulator && (
+        <WhatIfSimulatorModal
+          isOpen={showSimulator}
+          onClose={() => setShowSimulator(false)}
+        />
       )}
     </div>
   );

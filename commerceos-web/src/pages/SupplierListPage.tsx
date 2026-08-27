@@ -20,7 +20,20 @@ import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import Dialog from '../components/ui/Dialog';
 import StatCard from '../components/common/StatCard';
-import { Plus, Link as LinkIcon, Building2, Search, Users, Star, Clock } from 'lucide-react';
+import CsvImportModal, { type CsvColumn } from '../components/common/CsvImportModal';
+import { Plus, Link as LinkIcon, Building2, Search, Users, Star, Clock, Upload } from 'lucide-react';
+
+const SUPPLIER_CSV_COLUMNS: CsvColumn[] = [
+  { key: 'name', label: 'Supplier Name', required: true, type: 'string' },
+  { key: 'contactEmail', label: 'Contact Email', required: true, type: 'email' },
+  { key: 'phone', label: 'Phone', type: 'string' },
+  { key: 'paymentTerms', label: 'Payment Terms', type: 'string' },
+];
+
+const SUPPLIER_SAMPLE_DATA = [
+  { name: 'Apex Industrial Parts', contactEmail: 'sales@apexind.com', phone: '+1 555-0199', paymentTerms: 'NET_30' },
+  { name: 'Global Logistics Hub', contactEmail: 'orders@globallog.com', phone: '+1 555-0144', paymentTerms: 'NET_60' },
+];
 
 function PerformanceBadge({ rate }: { rate: number | undefined }) {
   if (rate === undefined || rate === null) {
@@ -39,6 +52,7 @@ export default function SupplierListPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierResponse | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showCsvModal, setShowCsvModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showMapModal, setShowMapModal] = useState(false);
 
@@ -123,14 +137,24 @@ export default function SupplierListPage() {
         subtitle="Vendor relationship directory, fulfillment ratings, and SKU catalog mappings"
         badge={<Badge variant="neutral">{suppliers.length} Vendors</Badge>}
         actions={
-          <Button
-            variant="primary"
-            size="md"
-            leftIcon={<Plus className="w-4 h-4" />}
-            onClick={() => setShowAddModal(true)}
-          >
-            Add Supplier
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="md"
+              leftIcon={<Upload className="w-4 h-4" />}
+              onClick={() => setShowCsvModal(true)}
+            >
+              Import CSV
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              leftIcon={<Plus className="w-4 h-4" />}
+              onClick={() => setShowAddModal(true)}
+            >
+              Add Supplier
+            </Button>
+          </div>
         }
       />
 
@@ -469,6 +493,30 @@ export default function SupplierListPage() {
             </div>
           </form>
         </Dialog>
+      )}
+
+      {/* CSV Import Modal */}
+      {showCsvModal && (
+        <CsvImportModal
+          isOpen={showCsvModal}
+          onClose={() => setShowCsvModal(false)}
+          title="Import Suppliers from CSV"
+          description="Bulk upload vendor accounts with automatic format validation"
+          columns={SUPPLIER_CSV_COLUMNS}
+          sampleData={SUPPLIER_SAMPLE_DATA}
+          sampleFilename="commerceos-suppliers-sample.csv"
+          onImport={async (rows) => {
+            for (const row of rows) {
+              await createSupplier({
+                name: row.name as string,
+                contactEmail: row.contactEmail as string,
+                phone: (row.phone as string) || undefined,
+                paymentTerms: (row.paymentTerms as string) || 'NET_30',
+              });
+            }
+            refetch();
+          }}
+        />
       )}
     </div>
   );

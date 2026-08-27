@@ -23,7 +23,22 @@ import Badge from '../components/ui/Badge';
 import Dialog from '../components/ui/Dialog';
 import StatCard from '../components/common/StatCard';
 import StatusBadge from '../components/common/StatusBadge';
-import { Search, Plus, Package, Boxes, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
+import CsvImportModal, { type CsvColumn } from '../components/common/CsvImportModal';
+import { Search, Plus, Package, Boxes, CheckCircle2, AlertTriangle, XCircle, Upload, Sparkles } from 'lucide-react';
+
+const INVENTORY_CSV_COLUMNS: CsvColumn[] = [
+  { key: 'name', label: 'Product Name', required: true, type: 'string' },
+  { key: 'sku', label: 'SKU Code', required: true, type: 'string' },
+  { key: 'quantityOnHand', label: 'Quantity On Hand', required: true, type: 'number' },
+  { key: 'reorderPoint', label: 'Reorder Point', type: 'number' },
+  { key: 'safetyStock', label: 'Safety Stock', type: 'number' },
+  { key: 'unitOfMeasure', label: 'Unit of Measure', type: 'string' },
+];
+
+const INVENTORY_SAMPLE_DATA = [
+  { name: 'Industrial Servo Motor 24V', sku: 'A7K291', quantityOnHand: '150', reorderPoint: '25', safetyStock: '10', unitOfMeasure: 'UNIT' },
+  { name: 'High-Precision Pressure Sensor', sku: 'P4X8M2', quantityOnHand: '80', reorderPoint: '15', safetyStock: '5', unitOfMeasure: 'UNIT' },
+];
 
 function getItemStatus(item: StockItemResponse): 'HEALTHY' | 'LOW_STOCK' | 'OUT_OF_STOCK' {
   if (item.status) return item.status;
@@ -76,6 +91,7 @@ export default function InventoryListPage() {
 
   // Modal State
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showCsvModal, setShowCsvModal] = useState(false);
   const [mode, setMode] = useState<'NEW_PRODUCT' | 'EXISTING_PRODUCT'>('NEW_PRODUCT');
   const [existingProducts, setExistingProducts] = useState<ProductResponse[]>([]);
   const [selectedProductId, setSelectedProductId] = useState('');
@@ -179,14 +195,24 @@ export default function InventoryListPage() {
         subtitle="Real-time stock levels, SKU movements, and autonomous reorder triggers"
         badge={<Badge variant="neutral">{stockItems.length} SKUs</Badge>}
         actions={
-          <Button
-            variant="primary"
-            size="md"
-            leftIcon={<Plus className="w-4 h-4" />}
-            onClick={openAddModal}
-          >
-            Add Inventory
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="md"
+              leftIcon={<Upload className="w-4 h-4" />}
+              onClick={() => setShowCsvModal(true)}
+            >
+              Import CSV
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              leftIcon={<Plus className="w-4 h-4" />}
+              onClick={openAddModal}
+            >
+              Add Inventory
+            </Button>
+          </div>
         }
       />
 
@@ -480,6 +506,35 @@ export default function InventoryListPage() {
             </form>
           </div>
         </Dialog>
+      )}
+
+      {/* CSV Import Modal */}
+      {showCsvModal && (
+        <CsvImportModal
+          isOpen={showCsvModal}
+          onClose={() => setShowCsvModal(false)}
+          title="Import Products & Inventory from CSV"
+          description="Bulk create catalog SKUs and initialize warehouse stock levels"
+          columns={INVENTORY_CSV_COLUMNS}
+          sampleData={INVENTORY_SAMPLE_DATA}
+          sampleFilename="commerceos-inventory-sample.csv"
+          onImport={async (rows) => {
+            for (const row of rows) {
+              const product = await createProduct({
+                name: row.name as string,
+                sku: row.sku as string,
+                unitOfMeasure: (row.unitOfMeasure as string) || 'UNIT',
+              });
+              await createStockItem({
+                productId: product.id,
+                quantityOnHand: parseInt(row.quantityOnHand as string, 10) || 0,
+                reorderPoint: parseInt(row.reorderPoint as string, 10) || 10,
+                safetyStock: parseInt(row.safetyStock as string, 10) || 5,
+              });
+            }
+            refetch();
+          }}
+        />
       )}
     </div>
   );
