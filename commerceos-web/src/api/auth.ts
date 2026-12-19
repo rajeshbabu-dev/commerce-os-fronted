@@ -30,6 +30,8 @@ export interface SignUpRequest {
   username: string;
   email: string;
   password: string;
+  role?: string;
+  companyName?: string;
 }
 
 export interface UserResponse {
@@ -39,7 +41,9 @@ export interface UserResponse {
   roles: string[];
   permissions: string[];
   createdAt: string;
-  updatedAt: string;
+  updatedAt?: string;
+  companyName?: string;
+  organizationId?: string;
 }
 
 // ---------------------------------------------------------------------------

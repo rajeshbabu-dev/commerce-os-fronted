@@ -36,7 +36,13 @@ interface AuthState {
 
 interface AuthActions {
   login: (email: string, password: string) => Promise<void>;
-  signUp: (username: string, email: string, password: string) => Promise<void>;
+  signUp: (
+    username: string,
+    email: string,
+    password: string,
+    role?: string,
+    companyName?: string,
+  ) => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
 }
@@ -136,10 +142,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signUp = useCallback(
-    async (username: string, email: string, password: string) => {
+    async (
+      username: string,
+      email: string,
+      password: string,
+      role?: string,
+      companyName?: string,
+    ) => {
       setState((prev) => ({ ...prev, isLoading: true, error: null }));
       try {
-        await apiSignUp({ username, email, password });
+        await apiSignUp({ username, email, password, role, companyName });
         setState((prev) => ({
           ...prev,
           isLoading: false,
@@ -208,6 +220,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 // Hook
 // ---------------------------------------------------------------------------
 
+// oxlint-disable-next-line react/only-export-components
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
   if (!context) {

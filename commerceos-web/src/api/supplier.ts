@@ -131,6 +131,13 @@ export async function mapSupplierProduct(
 }
 
 export async function listProductsForMapping(): Promise<ProductOption[]> {
-  const { data } = await api.get<ApiResponse<ProductOption[]>>('/inventory/products');
-  return data.data;
+  const { data } = await api.get<ApiResponse<PagedResponse<ProductOption> | ProductOption[]>>('/inventory/products');
+  const responseData = data.data as unknown;
+  if (Array.isArray(responseData)) {
+    return responseData as ProductOption[];
+  }
+  if (responseData && typeof responseData === 'object' && 'content' in responseData && Array.isArray((responseData as { content: ProductOption[] }).content)) {
+    return (responseData as { content: ProductOption[] }).content;
+  }
+  return [];
 }

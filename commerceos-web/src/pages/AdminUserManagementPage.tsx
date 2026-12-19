@@ -1,7 +1,7 @@
 /* =============================================================================
    CommerceOS — Admin User Management Page
    =============================================================================
-   Admin-only page for creating and managing users.
+   Admin-only page for creating and managing users with PasswordInput and dark mode.
    Backend endpoint: POST /api/v1/admin/users (requires ADMIN role)
    ============================================================================= */
 
@@ -11,6 +11,7 @@ import { createUser, type CreateUserRequest, type UserResponse } from '../api/au
 import PageHeader from '../components/layout/PageHeader';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
+import PasswordInput from '../components/ui/PasswordInput';
 import { UserPlus, Users, CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface FieldErrors {
@@ -48,8 +49,8 @@ export default function AdminUserManagementPage() {
     return (
       <div className="page-container">
         <div className="card text-center py-12">
-          <h2 className="text-xl font-bold text-red-600">Access Denied</h2>
-          <p className="text-slate-500 mt-2">
+          <h2 className="text-xl font-bold text-red-600 dark:text-red-400">Access Denied</h2>
+          <p className="text-slate-500 dark:text-slate-400 mt-2">
             You need Admin privileges to view this page.
           </p>
         </div>
@@ -136,28 +137,28 @@ export default function AdminUserManagementPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Create User Form */}
         <Card className="lg:col-span-2 p-6">
-          <div className="flex items-center gap-2 pb-4 border-b border-slate-100 mb-4">
-            <UserPlus className="w-5 h-5 text-primary-600" />
-            <h2 className="text-base font-bold text-slate-900">Create New User</h2>
+          <div className="flex items-center gap-2 pb-4 border-b border-slate-100 dark:border-slate-800 mb-4">
+            <UserPlus className="w-5 h-5 text-primary-600 dark:text-primary-400" />
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">Create New User</h2>
           </div>
 
           {successMessage && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-md mb-4 flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-xs rounded-md mb-4 flex items-start gap-2 animate-fade-in">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               <span>{successMessage}</span>
             </div>
           )}
 
           {apiError && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-md mb-4 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-300 text-xs rounded-md mb-4 flex items-start gap-2 animate-fade-in">
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <span>{apiError}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="username" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label htmlFor="username" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Username
               </label>
               <input
@@ -172,12 +173,12 @@ export default function AdminUserManagementPage() {
                 placeholder="e.g. jdoe"
               />
               {fieldErrors.username && (
-                <p className="text-xs text-rose-600 mt-1">{fieldErrors.username}</p>
+                <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">{fieldErrors.username}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label htmlFor="email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Email Address
               </label>
               <input
@@ -192,32 +193,31 @@ export default function AdminUserManagementPage() {
                 placeholder="jdoe@company.com"
               />
               {fieldErrors.email && (
-                <p className="text-xs text-rose-600 mt-1">{fieldErrors.email}</p>
+                <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">{fieldErrors.email}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label htmlFor="password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Password
               </label>
-              <input
+              <PasswordInput
                 id="password"
-                type="password"
                 value={password}
+                isError={Boolean(fieldErrors.password)}
                 onChange={(e) => {
                   setPassword(e.target.value);
                   if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
                 }}
-                className={`input-field ${fieldErrors.password ? 'input-error' : ''}`}
                 placeholder="Min. 8 characters"
               />
               {fieldErrors.password && (
-                <p className="text-xs text-rose-600 mt-1">{fieldErrors.password}</p>
+                <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">{fieldErrors.password}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="roleName" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label htmlFor="roleName" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Role
               </label>
               <select
@@ -249,7 +249,7 @@ export default function AdminUserManagementPage() {
         {/* Role Reference Section */}
         <div className="space-y-6">
           <Card className="p-5">
-            <h3 className="text-sm font-bold text-slate-900 mb-3">Role Reference</h3>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-3">Role Reference</h3>
             <div className="space-y-3">
               {ROLES.map((r) => {
                 const isSelected = roleName === r.value;
@@ -258,12 +258,12 @@ export default function AdminUserManagementPage() {
                     key={r.value}
                     className={`rounded-lg p-3 border transition-colors ${
                       isSelected
-                        ? 'border-primary-300 bg-primary-50/50'
-                        : 'border-slate-200 bg-white'
+                        ? 'border-primary-300 dark:border-primary-700 bg-primary-50/50 dark:bg-primary-950/40'
+                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
                     }`}
                   >
-                    <p className="text-xs font-bold text-slate-900">{r.label}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{r.description}</p>
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">{r.label}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{r.description}</p>
                   </div>
                 );
               })}
@@ -273,14 +273,14 @@ export default function AdminUserManagementPage() {
           {/* Recently Created Section */}
           {createdUsers.length > 0 && (
             <Card className="p-5">
-              <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-                <Users className="w-4 h-4 text-primary-600" /> Recently Created
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+                <Users className="w-4 h-4 text-primary-600 dark:text-primary-400" /> Recently Created
               </h3>
               <div className="space-y-2">
                 {createdUsers.map((u) => (
-                  <div key={u.id} className="p-2.5 rounded-md bg-slate-50 border border-slate-100 text-xs">
-                    <p className="font-semibold text-slate-900">{u.username}</p>
-                    <p className="text-slate-500 font-mono text-[11px]">{u.email}</p>
+                  <div key={u.id} className="p-2.5 rounded-md bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700/80 text-xs">
+                    <p className="font-semibold text-slate-900 dark:text-white">{u.username}</p>
+                    <p className="text-slate-500 dark:text-slate-400 font-mono text-[11px]">{u.email}</p>
                     <div className="mt-1 flex gap-1">
                       {u.roles?.map((r) => (
                         <Badge key={r} variant="ai">{r}</Badge>
