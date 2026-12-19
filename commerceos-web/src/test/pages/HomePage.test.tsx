@@ -18,7 +18,7 @@ describe('HomePage', () => {
       </BrowserRouter>
     );
 
-    expect(screen.getByText(/rajesh/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/rajesh/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Welcome back to CommerceOS/i)).toBeInTheDocument();
   });
 

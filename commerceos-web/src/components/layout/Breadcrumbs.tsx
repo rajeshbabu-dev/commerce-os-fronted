@@ -28,8 +28,8 @@ export const Breadcrumbs: React.FC<{ className?: string }> = ({ className = '' }
   if (pathnames.length === 0) return null;
 
   return (
-    <nav className={`flex items-center space-x-1.5 text-xs text-slate-500 font-medium ${className}`} aria-label="Breadcrumb">
-      <Link to="/home" className="hover:text-slate-900 transition-colors">
+    <nav className={`flex items-center space-x-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium ${className}`} aria-label="Breadcrumb">
+      <Link to="/home" className="hover:text-slate-900 dark:hover:text-white transition-colors">
         CommerceOS
       </Link>
       {pathnames.map((value, index) => {
@@ -39,13 +39,13 @@ export const Breadcrumbs: React.FC<{ className?: string }> = ({ className = '' }
 
         return (
           <React.Fragment key={to}>
-            <span className="text-slate-300">/</span>
+            <span className="text-slate-300 dark:text-slate-600">/</span>
             {isLast ? (
-              <span className="text-slate-900 font-semibold" aria-current="page">
+              <span className="text-slate-900 dark:text-white font-semibold" aria-current="page">
                 {label}
               </span>
             ) : (
-              <Link to={to} className="hover:text-slate-900 transition-colors">
+              <Link to={to} className="hover:text-slate-900 dark:hover:text-white transition-colors">
                 {label}
               </Link>
             )}

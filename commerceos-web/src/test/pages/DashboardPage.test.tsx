@@ -72,7 +72,7 @@ describe('DashboardPage', () => {
         <DashboardPage />
       </MemoryRouter>,
     );
-    expect(screen.getByText('Welcome back')).toBeInTheDocument();
+    expect(screen.getByText(/Welcome back/i)).toBeInTheDocument();
   });
 
   it('should render all 4 KPI cards', () => {

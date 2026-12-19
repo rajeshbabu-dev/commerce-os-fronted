@@ -1,5 +1,7 @@
 /* =============================================================================
    CommerceOS — Approval Queue Page
+   =============================================================================
+   Multi-tier authorization queue with self-approval policy guardrails and comments.
    ============================================================================= */
 
 import { useState } from 'react';
@@ -14,7 +16,9 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import Dialog from '../components/ui/Dialog';
-import { AlertCircle } from 'lucide-react';
+import StatCard from '../components/common/StatCard';
+import StatusBadge from '../components/common/StatusBadge';
+import { AlertCircle, CheckSquare, Clock, ShieldCheck, ArrowRight } from 'lucide-react';
 
 function DecisionModal({
   approval,
@@ -37,53 +41,53 @@ function DecisionModal({
       isOpen={true}
       onClose={onClose}
       title="Review Approval"
-      description={`PO: ${approval.entityId.slice(0, 8)}...`}
+      description={`PO Entity: ${approval.entityId.slice(0, 8)}... — Role: ${approval.assignedRole || 'Approver'}`}
     >
       <div className="space-y-4">
         {isSelfApproval && (
-          <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-md flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs rounded-lg flex items-start gap-2 animate-fade-in">
+            <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <span>
-              Self-approval policy warning: You submitted this request. Approving your own request may violate separation of duties.
+              ⚠ Self-approval forbidden. Another manager must review this PO.
             </span>
           </div>
         )}
 
         <div>
-          <label className="block text-xs font-medium text-slate-700 mb-1">
-            Comment (optional)
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            Review Comment (Optional)
           </label>
           <textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             rows={3}
             className="input-field h-auto py-2"
-            placeholder="Add feedback or reason..."
+            placeholder="Add operational feedback or rationale..."
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
           <Button variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>
           <button
             onClick={() => onDecide('REQUEST_CHANGES', comment)}
             disabled={isPending}
-            className="px-3 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-md transition-colors disabled:opacity-50"
+            className="px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/50 rounded-md transition-colors disabled:opacity-50"
           >
             Request Changes
           </button>
           <button
             onClick={() => onDecide('REJECT', comment)}
             disabled={isPending}
-            className="px-3 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-md transition-colors disabled:opacity-50"
+            className="px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded-md transition-colors disabled:opacity-50"
           >
             Reject
           </button>
           <button
             onClick={() => onDecide('APPROVE', comment)}
             disabled={isPending || isSelfApproval}
-            className="px-3 py-1.5 text-xs font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn-primary text-xs font-semibold h-8 px-3 rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Approve
           </button>
@@ -110,109 +114,92 @@ export default function ApprovalQueuePage() {
     decideMutation.mutate(
       {
         id: selectedApproval.id,
-        decision: { action, comment: comment || undefined },
+        decision: { action, comment: comment.trim() || undefined },
       },
-      { onSuccess: () => setSelectedApproval(null) },
+      {
+        onSuccess: () => setSelectedApproval(null),
+      },
     );
   };
 
-  const selfCount = approvals.filter((a) => a.submittedBy === user?.id).length;
-  const readyCount = approvals.filter((a) => a.submittedBy !== user?.id).length;
+  const selfApprovalCount = approvals.filter((a) => a.submittedBy === user?.id).length;
+  const readyCount = approvals.length - selfApprovalCount;
 
   return (
     <div className="page-container">
       {/* Page Header */}
       <PageHeader
         title="Approval Queue"
-        subtitle="Review, authorize, or reject pending operational purchase orders"
+        subtitle="Multi-tier purchase order authorization workflows with automated compliance checks"
         badge={<Badge variant="warning">{approvals.length} Pending</Badge>}
       />
 
-      {/* Loading State */}
-      {isLoading && (
-        <Card className="text-center py-16">
-          <div className="inline-flex items-center gap-2 text-slate-500 text-sm">
-            <svg className="animate-spin h-5 w-5 text-primary-600" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-            </svg>
-            Loading pending approvals...
-          </div>
+      {/* Summary KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <StatCard
+          title="Pending Approvals"
+          value={approvals.length}
+          subtitle="Orders requiring action"
+          icon={<Clock className="w-5 h-5 text-amber-600 dark:text-amber-400" />}
+        />
+        <StatCard
+          title="Cannot Self-Approve"
+          value={selfApprovalCount}
+          subtitle="Own submissions"
+          icon={<ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />}
+        />
+        <StatCard
+          title="Ready for Review"
+          value={readyCount}
+          subtitle="Eligible for action"
+          icon={<CheckSquare className="w-5 h-5 text-primary-600 dark:text-primary-400" />}
+        />
+      </div>
+
+      {/* Pending Table */}
+      {isLoading ? (
+        <Card className="p-8 text-center text-slate-500 dark:text-slate-400 text-sm">
+          Loading pending approvals...
         </Card>
-      )}
-
-      {/* Error State */}
-      {error && (
-        <Card>
-          <div className="rounded-md bg-rose-50 border border-rose-200 p-4 text-sm text-rose-700">
-            Failed to load approvals. Please try again.
-          </div>
+      ) : error ? (
+        <Card className="p-6 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60">
+          Failed to load approvals. Please try again.
         </Card>
-      )}
-
-      {/* Data Loaded */}
-      {!isLoading && !error && (
-        <div className="space-y-6">
-          {/* Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Card className="text-center py-4">
-              <p className="text-2xl font-semibold font-mono text-slate-900">{approvals.length}</p>
-              <p className="text-xs text-slate-500 mt-1">Pending Approvals</p>
-            </Card>
-            <Card className="text-center py-4">
-              <p className="text-2xl font-semibold font-mono text-amber-600">{selfCount}</p>
-              <p className="text-xs text-slate-500 mt-1">Cannot Self-Approve</p>
-            </Card>
-            <Card className="text-center py-4">
-              <p className="text-2xl font-semibold font-mono text-emerald-600">{readyCount}</p>
-              <p className="text-xs text-slate-500 mt-1">Ready for Review</p>
-            </Card>
-          </div>
-
-          {/* Approvals Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      ) : approvals.length === 0 ? (
+        <Card className="p-12 text-center text-slate-400 dark:text-slate-500 text-sm">
+          <CheckSquare className="w-8 h-8 mx-auto mb-2 text-emerald-500" />
+          No pending approvals. All caught up! 🎉
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          {/* Card list for approvals */}
+          <div className="grid grid-cols-1 gap-4">
             {approvals.map((item) => {
-              const isSelf = user?.id === item.submittedBy;
+              const isOwnSubmission = user?.id === item.submittedBy;
               return (
-                <Card key={item.id} className="p-5 flex flex-col justify-between space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-xs text-primary-600 font-mono uppercase tracking-wider">
-                        {item.entityType.replace(/_/g, ' ')}
+                <Card key={item.id} className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-sm text-slate-900 dark:text-white">
+                        {(item.entityType || 'PURCHASE_ORDER').replace('_', ' ')}
                       </span>
-                      <Badge variant="warning">{item.status}</Badge>
+                      <Badge variant="neutral">Entity: {item.entityId}</Badge>
+                      <StatusBadge status={item.status || 'PENDING'} />
                     </div>
-
-                    <div className="text-xs text-slate-600 space-y-1">
-                      <p>
-                        <span className="text-slate-400">Request ID:</span>{' '}
-                        <span className="font-mono text-slate-900">{item.id.slice(0, 8)}...</span>
-                      </p>
-                      <p>
-                        <span className="text-slate-400">Entity:</span>{' '}
-                        <span className="font-mono text-slate-900">{item.entityId.slice(0, 8)}...</span>
-                      </p>
-                      <p>
-                        <span className="text-slate-400">Submitted by:</span>{' '}
-                        <span className="font-mono text-slate-700">{item.submitterName || item.submittedBy.slice(0, 8)}</span>
-                      </p>
-                      <p>
-                        <span className="text-slate-400">Assigned Role:</span>{' '}
-                        <span className="font-medium text-slate-900">{item.assignedRole}</span>
-                      </p>
-                    </div>
-
-                    {isSelf && (
-                      <div className="p-2.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Submitted by <span className="font-semibold text-slate-700 dark:text-slate-300">{item.submitterName || item.submittedBy || 'System'}</span> &middot; Assigned to <span className="font-mono text-slate-600 dark:text-slate-400">{item.assignedRole}</span>
+                    </p>
+                    {isOwnSubmission && (
+                      <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">
                         ⚠ Self-approval forbidden. Another manager must review this PO.
-                      </div>
+                      </p>
                     )}
                   </div>
-
-                  <div className="pt-2 border-t border-slate-100 flex justify-end">
+                  <div className="flex items-center justify-end">
                     <Button
                       variant="primary"
                       size="sm"
+                      rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
                       onClick={() => setSelectedApproval(item)}
                     >
                       Review
@@ -222,13 +209,6 @@ export default function ApprovalQueuePage() {
               );
             })}
           </div>
-
-          {/* Empty State */}
-          {approvals.length === 0 && (
-            <Card className="text-center py-12 text-slate-500 text-sm">
-              No pending approvals. All caught up! 🎉
-            </Card>
-          )}
         </div>
       )}
 

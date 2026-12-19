@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
 
 export interface DialogProps {
   isOpen: boolean;
@@ -47,7 +48,7 @@ export const Dialog: React.FC<DialogProps> = ({
     <div className="fixed inset-0 z-[9999] overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity animate-fade-in"
+        className="fixed inset-0 bg-slate-900/60 dark:bg-black/70 backdrop-blur-xs transition-opacity animate-fade-in"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -55,23 +56,21 @@ export const Dialog: React.FC<DialogProps> = ({
       {/* Centering Wrapper */}
       <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-6">
         <div
-          className={`relative w-full ${maxWidthStyles[maxWidth]} transform overflow-hidden rounded-2xl bg-white p-6 text-left align-middle shadow-2xl transition-all border border-slate-200/90 z-10 animate-slide-down`}
+          className={`relative w-full ${maxWidthStyles[maxWidth]} transform overflow-hidden rounded-2xl bg-white dark:bg-slate-900 p-6 text-left align-middle shadow-2xl transition-all border border-slate-200/90 dark:border-slate-800 z-10 animate-slide-down`}
           role="dialog"
           aria-modal="true"
         >
-          <div className="flex items-start justify-between pb-3 border-b border-slate-100">
+          <div className="flex items-start justify-between pb-3.5 border-b border-slate-100 dark:border-slate-800">
             <div>
-              <h3 className="text-base sm:text-lg font-semibold text-slate-900">{title}</h3>
-              {description && <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{description}</p>}
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">{title}</h3>
+              {description && <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">{description}</p>}
             </div>
             <button
               onClick={onClose}
-              className="text-slate-400 hover:text-slate-600 rounded-md p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-md p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
               aria-label="Close dialog"
             >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <X className="w-5 h-5" />
             </button>
           </div>
           <div className="mt-4">{children}</div>

@@ -1,0 +1,17 @@
+{
+  "name": "CommerceOS — Enterprise Inventory & Procurement",
+  "short_name": "CommerceOS",
+  "description": "Enterprise-grade multi-channel inventory management, vendor intelligence, and autonomous replenishment",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
