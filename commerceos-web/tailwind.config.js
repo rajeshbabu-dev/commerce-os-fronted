@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -25,9 +26,10 @@ export default {
           950: '#1e1b4b',
         },
         surface: {
-          DEFAULT: '#F8FAFC',
-          card: '#FFFFFF',
-          subtle: '#F1F5F9',
+          DEFAULT: 'var(--bg-surface, #F8FAFC)',
+          card: 'var(--bg-card, #FFFFFF)',
+          subtle: 'var(--bg-subtle, #F1F5F9)',
+          border: 'var(--border-color, #E2E8F0)',
         },
         'ai-accent': {
           DEFAULT: '#7C3AED',
@@ -39,6 +41,7 @@ export default {
         'subtle': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
         'card': '0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px 0 rgba(0, 0, 0, 0.04)',
         'modal': '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+        'card-dark': '0 1px 3px 0 rgba(0, 0, 0, 0.3), 0 1px 2px 0 rgba(0, 0, 0, 0.2)',
       },
       animation: {
         'fade-in': 'fadeIn 0.2s ease-out forwards',
