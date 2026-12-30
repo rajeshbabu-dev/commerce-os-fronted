@@ -137,4 +137,79 @@ describe('SignUpPage — Role Selection & Validation', () => {
     expect(await screen.findByText('Passwords do not match')).toBeInTheDocument();
     expect(authApi.signUp).not.toHaveBeenCalled();
   });
+
+  it('auto-logs in after successful signup', async () => {
+    vi.mocked(authApi.signUp).mockResolvedValue({
+      id: '789',
+      username: 'newadmin',
+      email: 'newadmin@acme.com',
+      roles: ['ADMIN'],
+      permissions: [],
+      createdAt: '2026-08-28',
+      updatedAt: '2026-08-28',
+    });
+    vi.mocked(authApi.login).mockResolvedValue({
+      accessToken: 'mock-access',
+      refreshToken: 'mock-refresh',
+    });
+
+    renderComponent();
+
+    fireEvent.change(screen.getByLabelText(/company \/ store name/i), { target: { value: 'Acme Corp' } });
+    fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'newadmin' } });
+    fireEvent.change(screen.getByLabelText(/work email/i), { target: { value: 'newadmin@acme.com' } });
+    fireEvent.change(screen.getByLabelText(/^password \*/i), { target: { value: 'Password123!' } });
+    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'Password123!' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /create admin account/i }));
+
+    await waitFor(() => {
+      expect(authApi.login).toHaveBeenCalledWith({
+        email: 'newadmin@acme.com',
+        password: 'Password123!',
+      });
+    });
+  });
+
+  it('displays backend error message when signup fails', async () => {
+    vi.mocked(authApi.signUp).mockRejectedValue({
+      response: {
+        status: 409,
+        data: { message: 'A user with this email already exists' },
+      },
+    });
+
+    renderComponent();
+
+    fireEvent.change(screen.getByLabelText(/company \/ store name/i), { target: { value: 'Acme Corp' } });
+    fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'dupuser' } });
+    fireEvent.change(screen.getByLabelText(/work email/i), { target: { value: 'dup@acme.com' } });
+    fireEvent.change(screen.getByLabelText(/^password \*/i), { target: { value: 'Password123!' } });
+    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'Password123!' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /create admin account/i }));
+
+    expect(await screen.findByText('A user with this email already exists')).toBeInTheDocument();
+  });
+
+  it('displays friendly message on network error', async () => {
+    vi.mocked(authApi.signUp).mockRejectedValue({
+      code: 'ERR_NETWORK',
+      message: 'Network Error',
+    });
+
+    renderComponent();
+
+    fireEvent.change(screen.getByLabelText(/company \/ store name/i), { target: { value: 'Acme Corp' } });
+    fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'netuser' } });
+    fireEvent.change(screen.getByLabelText(/work email/i), { target: { value: 'net@acme.com' } });
+    fireEvent.change(screen.getByLabelText(/^password \*/i), { target: { value: 'Password123!' } });
+    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'Password123!' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /create admin account/i }));
+
+    expect(
+      await screen.findByText(/Unable to reach the server/i),
+    ).toBeInTheDocument();
+  });
 });
