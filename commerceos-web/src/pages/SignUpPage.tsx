@@ -15,7 +15,7 @@ import ThemeSwitcher from '../components/common/ThemeSwitcher';
 import { ArrowRight, ShieldCheck, Shield, Eye } from 'lucide-react';
 
 export default function SignUpPage() {
-  const { signUp, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { signUp, login, isAuthenticated, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
 
   const [role, setRole] = useState<'ADMIN' | 'VIEWER'>('ADMIN');
@@ -95,11 +95,33 @@ export default function SignUpPage() {
         role,
         companyName.trim() || undefined,
       );
-      navigate('/home', { replace: true });
+      try {
+        await login(email.trim(), password);
+        navigate('/home', { replace: true });
+      } catch {
+        // Account was created successfully; fall back to manual sign-in
+        navigate('/login', { replace: true });
+      }
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Registration failed. Please try again.';
-      setApiError(message);
+      const axiosErr = err as {
+        code?: string;
+        response?: { status?: number; data?: { message?: string; detail?: string } };
+      };
+      const status = axiosErr.response?.status;
+      const backendMessage =
+        axiosErr.response?.data?.message ?? axiosErr.response?.data?.detail;
+
+      if (backendMessage) {
+        setApiError(backendMessage);
+      } else if (axiosErr.code === 'ERR_NETWORK' || status === 429 || status === 503) {
+        setApiError(
+          'Unable to reach the server. It may be waking up or temporarily unavailable. Please try again in a moment.',
+        );
+      } else {
+        setApiError(
+          err instanceof Error ? err.message : 'Registration failed. Please try again.',
+        );
+      }
     } finally {
       setIsLoading(false);
     }
